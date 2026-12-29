@@ -1,6 +1,5 @@
 [![make.fun · u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012](https://make.fun/badge/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012.svg)](https://make.fun/bounty/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012)
-[![rank](https://make.fun/badge/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/asterioneternal/mf-15p-blitz/rank.svg)](https://make.fun/bounty/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012)
-[![reward](https://make.fun/badge/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/asterioneternal/mf-15p-blitz/reward.svg)](https://make.fun/bounty/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/asterioneternal/mf-15p-blitz/reward.svg?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012)
+[![rank](https://make.fun/badge/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/asterioneternal/mf-15p-blitz/rank.svg)](https://make.fun/bounty/u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012/asterioneternal/mf-15p-blitz?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sliding-15-puzzle-blitz-fastest-solver-15911012)
 
 # mf-15p-blitz — Sliding 15-Puzzle Blitz solver (make.fun entry)
 
@@ -23,12 +22,21 @@ optimal move count for every board to `/output/<id>.out`, one number a line.
 - The tables are unpacked once per run and every division value is maintained
   incrementally while the search moves a tile (small key arithmetic + one
   nibble lookup), so a node costs a handful of integer ops.
-- **Search**: depth-first IDA* with a per-iteration transposition table keyed
-  by a 60-bit exact state code (positions of tiles 1-15), duplicate pruning by
-  smallest g, last-move reversal pruning, and a parity-adjusted starting bound
-  (the 16-cell permutation parity fixes the answer parity), so every bound
-  round is exact and the returned length is proven optimal. The search is
-  deterministic: two runs write byte-identical output.
+- **Search**: depth-first IDA*. Each (tile, from-cell, blank-cell) triple has
+  a precomputed move record, so one list indexing yields the affected
+  division, its key delta (tile part and blank-code part kept separate, the
+  key passed down the recursion stays tile-only), the Manhattan delta, and the
+  transposition-key delta. Children are ordered by ascending h and expanded
+  best-first; a solved child returns immediately. The transposition table is
+  keyed by a 60-bit exact state code and entries carry the round bound they
+  were opened at, so a duplicate is pruned whenever the earlier exploration
+  reached at least as deep as the current one would — the table survives
+  across bound rounds under that residual-depth rule, which keeps every prune
+  safe while reusing the work of failed rounds. Last-move reversal pruning and
+  a parity-adjusted starting bound (the 16-cell permutation parity fixes the
+  answer parity) round it out, so every round is exact and the returned length
+  is proven optimal. The search is deterministic: two runs write
+  byte-identical output.
 - The solver never stops early: an answer is printed only after the round at
   the answer's bound finished, so every number is proven to be the fewest
   moves.
@@ -44,6 +52,5 @@ optimal move count for every board to `/output/<id>.out`, one number a line.
 ## Status
 
 - Dev phase: all seven public files (ex1, ex2, p1–p5) answered identically to
-  the reference outputs.
-- The whole run per file, table unpacking included, is a couple of seconds of
-  CPU on a small cloud VM.
+  the reference outputs; move records plus the cross-round transposition table
+  cut the worst practice file by roughly a sixth against the previous round.
